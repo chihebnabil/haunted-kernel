@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Haunted Homelab</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>👻</text></svg>" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <h1><span aria-hidden="true">👻</span> Haunted Homelab</h1>
+      <span id="mode" class="pill">connecting…</span>
+      <button id="voice" class="btn ghost-btn" type="button" aria-pressed="false">Wake the ghost</button>
+    </header>
+
+    <aside id="alerts" class="alerts" aria-label="Hauntings" aria-live="assertive"></aside>
+
+    <main class="layout">
+      <section class="panel" aria-labelledby="status-title">
+        <h2 id="status-title">The machine</h2>
+        <div id="host" class="gauges"></div>
+        <table class="containers">
+          <thead>
+            <tr><th>Container</th><th>State</th><th>CPU</th><th>Memory</th></tr>
+          </thead>
+          <tbody id="containers"></tbody>
+        </table>
+
+        <form id="incident" class="incident" aria-labelledby="incident-title">
+          <h3 id="incident-title">Summon an incident</h3>
+          <div class="row">
+            <select id="incident-type" aria-label="Incident type"></select>
+            <select id="incident-target" aria-label="Target container"></select>
+            <button class="btn" type="submit">Stage</button>
+            <button class="btn subtle" id="clear" type="button">Clear all</button>
+          </div>
+          <p id="incident-status" class="muted" role="status"></p>
+        </form>
+      </section>
+
+      <section class="panel chat" aria-labelledby="chat-title">
+        <h2 id="chat-title">Speak with the ghost</h2>
+        <ol id="log" class="log" aria-live="polite"></ol>
+        <form id="ask" class="ask">
+          <input id="question" maxlength="2000" autocomplete="off" placeholder="Is plex okay? What haunts the host?" aria-label="Question" />
+          <button class="btn" type="submit">Ask</button>
+        </form>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p id="rules" class="muted"></p>
+      <p id="privacy" class="muted"></p>
+    </footer>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,20 @@
+# Scripted demo: npm run greenhouse < apps/greenhouse/demo.txt
+/incident drought basil
+/incident heatwave tomatoes
+/incident silence orchids
+/wait 14
+/status
+how are the tomatoes?
+/proposals
+/yes 1
+/yes 1
+/yes 2
+/yes 3
+/wait 6
+/incident flap
+/wait 10
+/proposals
+/yes 4
+/wait 5
+/status
+/quit

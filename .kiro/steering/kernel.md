@@ -1,0 +1,29 @@
+---
+inclusion: always
+---
+
+# Haunted Kernel: project steering
+
+npm workspaces monorepo: `packages/kernel` (`@haunted/kernel`) and two apps, `apps/homelab` (web) and `apps/greenhouse` (terminal). The kernel must stay domain-agnostic: no container, sensor, or other domain words in `packages/kernel/src`.
+
+## Code style
+
+- TypeScript strict, `NodeNext`: relative imports end in `.js`; type-only imports use `import type`.
+- No runtime dependencies. Use the Node standard library and `fetch`. Ask before adding a package.
+- Format every displayed or spoken number through `MetricSpecs` and the formatters in `packages/kernel/src/format.ts`, so the UI, the prompt, and the fact guard agree.
+- Rule `evaluate` functions are pure: no clock reads, no mutation of the frame or memory; return new memory.
+
+## Rules that must not break
+
+- Action handlers are reachable only through `ProposalStore.confirm`. No route, LLM output, or alert may call an adapter action directly.
+- LLM proposals are validated against the action registry and the current subjects before a proposal is created.
+- Every LLM reply passes `factGuard`; alert text passes `acceptAlertText`. On failure use persona templates, never unchecked text.
+- Speech is requested by message id only (`kernel.speak(id)`). Never add an endpoint that voices client-supplied text.
+- The OpenRouter key comes only from `HAUNTED_OPENROUTER_API_KEY`, is passed to `createLogger({ secrets })`, and never appears in logs, errors, or responses.
+- The homelab server binds to `127.0.0.1` by default; mutating routes pass the origin check.
+
+## Commands
+
+- `npm run build` builds all workspaces; `npm run typecheck` type-checks them.
+- `npm run homelab` and `npm run greenhouse` are long-running. Ask the user to start them.
+- For a non-interactive greenhouse check: `node apps/greenhouse/dist/main.js < apps/greenhouse/demo.txt`.

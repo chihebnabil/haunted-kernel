@@ -1,0 +1,26 @@
+{
+  "name": "haunted-kernel-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A small, domain-agnostic kernel for haunted monitors: pure rules, evidence-checked LLM speech, and human-confirmed actions. Ships with two apps built on it.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/kernel",
+    "apps/homelab",
+    "apps/greenhouse"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "homelab": "npm run build && node apps/homelab/dist/main.js",
+    "greenhouse": "npm run build && node apps/greenhouse/dist/main.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "typescript": "^5.9.3"
+  }
+}

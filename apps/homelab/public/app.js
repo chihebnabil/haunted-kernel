@@ -111,18 +111,19 @@ function containers() {
 
 const voice = { on: false, queue: [], playing: false, audio: null };
 
-$("voice").addEventListener("click", () => {
-  voice.on = !voice.on;
-  $("voice").setAttribute("aria-pressed", String(voice.on));
-  $("voice-label").textContent = voice.on ? "Voice on" : "Voice off";
-  if (!voice.on) {
+function setVoice(on, greet = true) {
+  voice.on = on;
+  $("voice").setAttribute("aria-pressed", String(on));
+  $("voice-label").textContent = on ? "Voice on" : "Voice off";
+  if (!on) {
     voice.queue = [];
     voice.audio?.pause();
     if ("speechSynthesis" in window) speechSynthesis.cancel();
-  } else {
-    enqueueSpeech({ id: null, text: "I am awake. I am watching." });
+  } else if (greet) {
+    enqueueSpeech({ id: null, text: "I am awake. I am watching your machine." });
   }
-});
+}
+$("voice").addEventListener("click", () => setVoice(!voice.on));
 
 function enqueueSpeech(message) {
   if (!voice.on) return;
@@ -638,6 +639,7 @@ function connect() {
         break;
       case "alert.raised":
         state.alerts.set(e.alert.id, e.alert);
+        haunt(e.alert.severity);
         if (e.proposal) state.proposals.set(e.proposal.id, e.proposal);
         renderHauntings(); renderMachine(); renderSummary(); renderSuggestions();
         break;
@@ -656,6 +658,45 @@ function connect() {
   };
 }
 
+// ---------------------------------------------------------------------------
+// Costume: the intro curtain and the apparition that crosses the screen on critical alerts
+// ---------------------------------------------------------------------------
+
+const INTRO_KEY = "haunted-homelab.entered";
+
+function showIntro() {
+  if (sessionStorage.getItem(INTRO_KEY)) return;
+  const intro = $("intro");
+  intro.hidden = false;
+  $("enter-voice").focus();
+  const enter = (withVoice) => {
+    sessionStorage.setItem(INTRO_KEY, "1");
+    intro.classList.add("leaving");
+    setTimeout(() => { intro.hidden = true; intro.classList.remove("leaving"); }, 700);
+    // The click is the user gesture browsers require before audio can play.
+    if (withVoice) setVoice(true);
+    $("question").focus({ preventScroll: true });
+  };
+  $("enter-voice").addEventListener("click", () => enter(true), { once: true });
+  $("enter-silent").addEventListener("click", () => enter(false), { once: true });
+  intro.addEventListener("keydown", (e) => { if (e.key === "Escape") enter(false); });
+}
+
+let lastApparition = 0;
+function haunt(severity) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (Date.now() - lastApparition < 4000) return;
+  lastApparition = Date.now();
+  document.body.classList.add("haunted");
+  setTimeout(() => document.body.classList.remove("haunted"), 1100);
+  if (severity !== "critical") return;
+  const a = $("apparition");
+  a.classList.remove("show");
+  void a.offsetWidth;
+  a.classList.add("show");
+  setTimeout(() => a.classList.remove("show"), 2700);
+}
+
 // Ticking labels: "updated 3 s ago", proposal countdowns, alert ages.
 setInterval(() => {
   renderUpdated();
@@ -664,6 +705,7 @@ setInterval(() => {
 }, 1000);
 
 loadChat();
+showIntro();
 sync()
   .then(connect)
   .catch(() => {

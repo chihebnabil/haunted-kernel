@@ -6,10 +6,36 @@
     <meta name="color-scheme" content="dark" />
     <title>Haunted Homelab</title>
     <link rel="icon" href="/ghost.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/cinzel-700.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
     <a class="skip" href="#question">Skip to the ghost</a>
+
+    <!-- Atmosphere: purely decorative, ignored by assistive tech and pointer events. -->
+    <div class="atmosphere" aria-hidden="true">
+      <div class="moon"></div>
+      <div class="fog fog-1"></div>
+      <div class="fog fog-2"></div>
+      <svg class="web" viewBox="0 0 200 200"><g fill="none" stroke="currentColor" stroke-width="0.8">
+        <path d="M0 0 L200 200M0 0 L120 200M0 0 L200 120M0 0 L60 200M0 0 L200 60"/>
+        <path d="M0 40 Q22 22 40 0M0 80 Q46 46 80 0M0 120 Q68 68 120 0M0 160 Q90 90 160 0"/>
+      </g></svg>
+    </div>
+    <div id="apparition" class="apparition" aria-hidden="true"><img src="/ghost.svg" alt="" /></div>
+
+    <div id="intro" class="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title" hidden>
+      <div class="intro-card">
+        <img class="intro-ghost" src="/ghost.svg" alt="" width="96" height="96" />
+        <h2 id="intro-title">Something stirs in your homelab</h2>
+        <p>A ghost watches your host, disks, and containers. It speaks only numbers it can prove, and it touches nothing until you confirm.</p>
+        <div class="intro-actions">
+          <button id="enter-voice" class="btn btn-primary" type="button">Enter with voice</button>
+          <button id="enter-silent" class="btn btn-quiet" type="button">Enter in silence</button>
+        </div>
+        <p class="hint">Tip: open "Summon an incident" and crash a container.</p>
+      </div>
+    </div>
 
     <header class="topbar">
       <div class="brand">
@@ -86,7 +112,7 @@
 
       <section class="card chat" aria-labelledby="chat-title">
         <div class="card-head">
-          <h2 id="chat-title">Ask the ghost</h2>
+          <h2 id="chat-title">Speak with the ghost</h2>
           <button id="clear-chat" class="btn btn-quiet btn-sm" type="button">Clear</button>
         </div>
         <ol id="log" class="log" aria-live="polite" aria-relevant="additions"></ol>

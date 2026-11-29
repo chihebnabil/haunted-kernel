@@ -16,8 +16,10 @@
   "scripts": {
     "build": "npm run build --workspaces",
     "typecheck": "npm run typecheck --workspaces",
+    "check": "npm run build && node scripts/check.mjs",
     "homelab": "npm run build && node apps/homelab/dist/main.js",
-    "greenhouse": "npm run build && node apps/greenhouse/dist/main.js"
+    "greenhouse": "npm run build && node apps/greenhouse/dist/main.js",
+    "start": "node apps/homelab/dist/main.js"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",

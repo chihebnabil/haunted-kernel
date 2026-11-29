@@ -1,0 +1,19 @@
+# Render blueprint: one free web service running the Haunted Homelab demo.
+# Deploy: https://render.com/deploy?repo=https://github.com/chihebnabil/haunted-kernel
+services:
+  - type: web
+    name: haunted-homelab
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: node apps/homelab/dist/main.js
+    healthCheckPath: /api/state
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Optional. Without it the ghost answers with templates and uses the browser's voice.
+      - key: HAUNTED_OPENROUTER_API_KEY
+        sync: false
+      # Caps AI spend on a public demo. Lower it if you share the URL widely.
+      - key: HAUNTED_DAILY_LLM_CALLS
+        value: "300"

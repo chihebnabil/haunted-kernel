@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Keep the kernel domain-agnostic",
+      "trigger": "PostFileSave",
+      "matcher": "packages/kernel/src/.*\\.ts$",
+      "description": "When a kernel source file is saved, flag any domain word (container, Docker, sensor, pump, ...) outside comments. Domain knowledge belongs in apps/.",
+      "action": {
+        "type": "command",
+        "command": "grep -nEi '\\b(docker|dockerode|container|plex|greenhouse|sensor|pump|basil|orchid)s?\\b' packages/kernel/src/*.ts | grep -vE ':[0-9]+:\\s*(//|\\*|/\\*\\*)' && echo 'Domain word found in packages/kernel/src. Move it to an adapter in apps/.' || true",
+        "timeout": 20
+      }
+    }
+  ]
+}

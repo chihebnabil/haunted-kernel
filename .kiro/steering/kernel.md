@@ -22,7 +22,13 @@ npm workspaces monorepo: `packages/kernel` (`@haunted/kernel`) and two apps, `ap
 - The OpenRouter key comes only from `HAUNTED_OPENROUTER_API_KEY`, is passed to `createLogger({ secrets })`, and never appears in logs, errors, or responses.
 - The homelab server binds to `127.0.0.1` by default; mutating routes pass the origin check.
 
+## Spec
+
+The source of truth is `.kiro/specs/haunted-kernel` (requirements, design, tasks). Cite requirement numbers, for example `(Requirement 5.4)`, when code implements one. A new guarantee gets a numbered property in `design.md` and a check in `scripts/check.mjs`.
+
 ## Commands
+
+- `npm run check` builds every workspace and runs the kernel property checks. Run it before calling a task done.
 
 - `npm run build` builds all workspaces; `npm run typecheck` type-checks them.
 - `npm run homelab` and `npm run greenhouse` are long-running. Ask the user to start them.

@@ -255,25 +255,28 @@ class HauntedKernel implements Kernel {
     const alert: Alert = { ...f, id: this.#newId(), message: text, status: "active" };
     if (proposal !== undefined) alert.proposalId = proposal.id;
     this.#active.set(f.key, alert);
-    this.#say("alert", text, { id: alert.id, alertId: alert.id, ...(proposal ? { proposal } : {}) });
+    // The alert event goes first so listeners know the alert when its message arrives.
     this.#emit(proposal ? { type: "alert.raised", alert, proposal } : { type: "alert.raised", alert });
+    this.#say("alert", text, { id: alert.id, alertId: alert.id, ...(proposal ? { proposal } : {}) });
   }
 
   async #resolve(f: Finding): Promise<void> {
     const alert = this.#active.get(f.key);
     if (alert === undefined) return;
-    const message = this.#say("recovery", this.#ghost.persona.templates.recovery(alert), { alertId: alert.id });
+    const text = this.#ghost.persona.templates.recovery(alert);
+    const messageId = this.#newId();
     const resolved: Alert = {
       ...alert,
       status: "resolved",
       resolvedAt: this.#clock.now(),
-      recoveryMessage: message.text,
-      recoveryMessageId: message.id,
+      recoveryMessage: text,
+      recoveryMessageId: messageId,
     };
     this.#active.delete(f.key);
     this.#resolved.push(resolved);
     if (this.#resolved.length > MAX_RESOLVED) this.#resolved.shift();
     this.#emit({ type: "alert.resolved", alert: resolved });
+    this.#say("recovery", text, { id: messageId, alertId: alert.id });
   }
 
   #alertProposal(f: Finding): Proposal | undefined {

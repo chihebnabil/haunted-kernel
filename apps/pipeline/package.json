@@ -1,8 +1,8 @@
 {
-  "name": "@haunted/homelab",
+  "name": "@haunted/pipeline",
   "version": "0.1.0",
   "private": true,
-  "description": "Haunted Homelab: a web dashboard ghost for containers, disks, and a host, built on @haunted/kernel.",
+  "description": "Haunted Pipeline: a web séance board for CI/CD pipelines, runners, and the job queue, built on @haunted/kernel.",
   "type": "module",
   "license": "MIT",
   "scripts": {

@@ -2,24 +2,26 @@
 
 A small, domain-agnostic core for "haunted" monitors: it watches a stream of frames, runs pure rules, raises alerts with evidence, lets an LLM speak only numbers that exist in that evidence, and runs actions only after a human confirms them.
 
-The kernel was extracted from [Haunted Homelab](https://github.com/chihebnabil/haunted-homelab). This repository ships the kernel plus two apps built on it:
+This repository ships the kernel plus two apps in unrelated domains, each with a different kind of UI:
 
 | App | Domain | UI | Rules used |
 |---|---|---|---|
-| [`apps/homelab`](apps/homelab) | Host, disks, containers | Web dashboard (SSE, voice) | `threshold` (sustained CPU, memory, disk), `stateIs` (exited after running, restarting), a custom "new hot container" rule |
+| [`apps/pipeline`](apps/pipeline) | CI/CD pipelines, runners, a job queue | Web séance board (SSE, voice) | `threshold` (fail streak, flaky runs, sustained queue wait), `missingHeartbeat` (runners), a custom build-time regression rule |
 | [`apps/greenhouse`](apps/greenhouse) | Planting beds, sensors, a pump | Terminal (readline, scriptable) | `threshold` (heat for 10 s, dry soil), `missingHeartbeat`, `flapping` |
 
-**▶ [Watch the 75-second demo](docs/demo.webm)** (webm, 13 MB): both apps and the shared kernel, with captions.
+**▶ [Watch the demo](docs/demo.webm)** (1 min 45 s, webm): both apps running live and the shared kernel, with captions.
 
-[![Deploy the Homelab demo to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/chihebnabil/haunted-kernel)
+[![Deploy the Pipeline demo to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/chihebnabil/haunted-kernel)
 
-![Haunted Homelab: a crashed container and a full disk, with evidence, a proposed fix, and the ghost's log summary](docs/homelab.png)
+![Haunted Pipeline: payments-api broken by a commit and web-app flaky, each with evidence and a proposed ritual](docs/pipeline.png)
 
 ![Haunted Greenhouse terminal session: alerts, proposals, confirmations, and recovery checks](docs/greenhouse.png)
 
 Everything except Node.js is optional. With no API key the ghost speaks deterministic templates built from the facts, so both apps run offline.
 
-**Runtime dependencies: none.** The kernel and both apps use only Node's standard library (`node:http`, `node:readline`, `fetch`). TypeScript is the only dev dependency.
+**Runtime dependencies: none.** The kernel and both apps use only Node's standard library (`node:http`, `node:readline`, `fetch`). The dev dependencies are TypeScript and fast-check.
+
+**Origin.** The rule engine, fact guard, confirm-only proposals, and ghost persona generalize ideas first built for [Haunted Homelab](https://github.com/chihebnabil/haunted-homelab), a separate Kiroween 2026 project. This repository rewrites them as a domain-agnostic package, adds new built-in rules (`missingHeartbeat`, `flapping`, unit-aware thresholds), and proves them with two new apps.
 
 ## Quick start
 
@@ -28,8 +30,8 @@ Requires Node.js 22 or later.
 ```bash
 npm install
 
-# Web homelab on http://127.0.0.1:3000
-npm run homelab
+# Web pipeline board on http://127.0.0.1:3000
+npm run pipeline
 
 # Terminal greenhouse (interactive)
 npm run greenhouse
@@ -37,7 +39,7 @@ npm run greenhouse
 # Terminal greenhouse, scripted demo
 npm run build && node apps/greenhouse/dist/main.js < apps/greenhouse/demo.txt
 
-# Build everything and run the kernel's property checks
+# Build everything, run the design checks and the fast-check property tests
 npm run check
 ```
 
@@ -65,7 +67,7 @@ flowchart LR
   Out --> UI[UI: web, terminal, ...]
 ```
 
-- **Frames and subjects.** An adapter turns its world into `Frame { at, subjects[] }`. A subject has an `id`, a `kind`, optional `state`, numeric `metrics`, and `lastSeenAt` for heartbeats. The kernel does not know what a container or a sensor is.
+- **Frames and subjects.** An adapter turns its world into `Frame { at, subjects[] }`. A subject has an `id`, a `kind`, optional `state`, numeric `metrics`, and `lastSeenAt` for heartbeats. The kernel does not know what a pipeline or a sensor is.
 - **Pure rules.** `evaluate(state, input, rules)` returns the next state plus raised and resolved findings. Rules keep their own memory (for example "above the limit since") inside the engine state, take time from the frame, and never mutate input. A failed read raises `source_unavailable`.
 - **Evidence.** Every finding carries a formatted `measured` value and a list of `{ label, value }` evidence. Metrics are formatted once, through `MetricSpecs`, so the UI, the LLM prompt, and the fact guard all see identical strings.
 - **Fact guard.** Every number in an LLM reply must appear in the facts, the evidence, the context lines, or the user's question, with the same unit. `97.3%` passes when the facts say `97.3%`; `97%` does not. On failure the ghost asks the LLM to rewrite once, then falls back to a template.
@@ -107,14 +109,14 @@ const kernel = createKernel({
 kernel.on((event) => { /* frame | alert.raised | alert.resolved | proposal.updated | message */ });
 kernel.start();                               // polls; or call kernel.ingest(frame) for push sources
 
-await kernel.ask("Is plex okay?");            // GhostMessage, maybe with a proposal
+await kernel.ask("Why is payments-api failing?"); // GhostMessage, maybe with a proposal
 await kernel.confirm(proposalId);             // the only way an action runs
 kernel.cancel(proposalId);
 await kernel.speak(messageId);                // audio for kernel-written text only
 kernel.state();                               // frame, facts, alerts, proposals, messages, rules
 ```
 
-A rule is any object with `id`, `description`, `severity`, `initialMemory()`, and a pure `evaluate(frame, memory, ctx)`. See `newHotContainer` in [`apps/homelab/src/haunting.ts`](apps/homelab/src/haunting.ts) for a custom rule.
+A rule is any object with `id`, `description`, `severity`, `initialMemory()`, and a pure `evaluate(frame, memory, ctx)`. See `buildRegression` in [`apps/pipeline/src/haunting.ts`](apps/pipeline/src/haunting.ts) for a custom rule that learns each pipeline's own baseline build time.
 
 ## Build a third app
 
@@ -141,20 +143,34 @@ Both apps read the same AI settings through `aiFromEnv`:
 | `HAUNTED_TTS_FORMAT` | `wav`. Gemini TTS returns only `wav` or `pcm`; set `mp3` for models that support it. |
 | `HAUNTED_TTS_INSTRUCTIONS` | a slow, eerie whisper |
 | `HAUNTED_DAILY_LLM_CALLS` | `600` |
-| `HAUNTED_POLL_INTERVAL_MS` | `5000` (homelab), `2000` (greenhouse) |
-| `HAUNTED_LOG_LEVEL` | `info` (homelab), `error` (greenhouse); `debug` for more |
+| `HAUNTED_POLL_INTERVAL_MS` | `1000` (pipeline), `2000` (greenhouse) |
+| `HAUNTED_LOG_LEVEL` | `info` (pipeline), `error` (greenhouse); `debug` for more |
 
 Speech models and their voice names change over time. The current list, with each model's voices and formats, is at <https://openrouter.ai/api/v1/audio/speech/models>. When you change `HAUNTED_TTS_MODEL`, pick a voice and format from that list.
 
-Homelab only: `HAUNTED_HOST` (default `127.0.0.1`), `HAUNTED_PORT` or `PORT` (default `3000`), `HAUNTED_ALLOWED_ORIGINS` (comma-separated extra browser origins), `HAUNTED_SIM_SEED`.
+Pipeline only: `HAUNTED_HOST` (default `127.0.0.1`), `HAUNTED_PORT` or `PORT` (default `3000`), `HAUNTED_ALLOWED_ORIGINS` (comma-separated extra browser origins), `HAUNTED_SIM_SEED`.
 
 ## The apps
 
-### Haunted Homelab (web)
+### Haunted Pipeline (web)
 
-Status panel for the host, filesystems, and containers; alert cards with Confirm and Cancel; chat; an incident simulator (CPU spike, memory leak, disk full, container crash, restart loop). Voice is off until you click **Wake the ghost**. It uses OpenRouter TTS when a key is set, otherwise the browser's speech synthesis.
+The ghost of a release engineer haunts a simulated CI/CD system: four pipelines (`web-app`, `payments-api`, `mobile`, `infra`) that run build → test → deploy on every push, three runners that send heartbeats, and a job queue.
 
-Demo: stage **container crash** on `plex`, ask "Is plex okay?", click **Confirm** on the restart proposal, and watch the recovery and the follow-up check.
+- **The pipelines:** each lane shows its live stages as candles, the last 10 runs as tombstones (green passed, amber passed only on retry, red failed), pass rate, and build time.
+- **Active curses:** each alert shows its evidence and a proposed ritual with Confirm, Dismiss, and an expiry countdown.
+- **Séance:** chat with the ghost. It quotes failing tests from the pipeline's log.
+- **Cast a curse:** bad commit, flaky test, runner dies, push storm, slow build.
+- **Voice:** "Begin the séance" turns it on. It uses OpenRouter speech when a key is set, otherwise the browser's voice.
+
+| Curse | Rule that fires | Proposed ritual | Recovery check |
+|---|---|---|---|
+| Bad commit | `pipeline_broken`: 2 failed runs in a row (the automatic retry fails too) | revert | pipeline passes |
+| Flaky test | `flaky_tests`: a run passed only on its retry | quarantine the test | no flaky runs left |
+| Runner dies | `runner_silent`: no heartbeat for 15 s | restart the runner | runner online |
+| Push storm | `queue_backlog`: queue wait above 60 s for 6 s | add 3 runners | wait back under 60 s |
+| Slow build | `slow_build` (custom): build 2.5× slower than that pipeline's own baseline | rebuild the cache | none |
+
+Demo: cast **Bad commit** on `payments-api`, ask "Why is payments-api failing?", click **Confirm** on the revert, and watch the re-run and the follow-up check.
 
 The server binds to `127.0.0.1` and has no login. POST and DELETE requests must come from the server's own origin or `HAUNTED_ALLOWED_ORIGINS`. Chat and speech are rate-limited per client. Actions only touch the simulator.
 
@@ -172,15 +188,15 @@ how are the orchids?          ask the ghost
 
 Lines can be piped in, and `/wait <seconds>` pauses a script. See [`apps/greenhouse/demo.txt`](apps/greenhouse/demo.txt).
 
-## Deploy the Homelab demo
+## Deploy the Pipeline demo
 
-**Render (free):** click the button above, or create a Blueprint from this repository. [`render.yaml`](render.yaml) builds with `npm ci && npm run build` and starts the Homelab server; Render's `PORT`, `RENDER`, and `RENDER_EXTERNAL_URL` are picked up automatically, so it listens on `0.0.0.0` and accepts browser requests from its own URL. Adding `HAUNTED_OPENROUTER_API_KEY` is optional. Without it, the public demo runs in template mode and costs nothing.
+**Render (free):** click the button above, or create a Blueprint from this repository. [`render.yaml`](render.yaml) builds with `npm ci && npm run build` and starts the Pipeline server; Render's `PORT`, `RENDER`, and `RENDER_EXTERNAL_URL` are picked up automatically, so it listens on `0.0.0.0` and accepts browser requests from its own URL. Adding `HAUNTED_OPENROUTER_API_KEY` is optional. Without it, the public demo runs in template mode and costs nothing.
 
 **Docker:**
 
 ```bash
 docker build -t haunted-kernel .
-docker run --rm -p 3000:3000 haunted-kernel                                  # Homelab on http://localhost:3000
+docker run --rm -p 3000:3000 haunted-kernel                                  # Pipeline on http://localhost:3000
 docker run --rm -it haunted-kernel node apps/greenhouse/dist/main.js        # Greenhouse in your terminal
 ```
 
@@ -194,11 +210,20 @@ Everything Kiro used lives in [`.kiro/`](.kiro):
   - [`requirements.md`](.kiro/specs/haunted-kernel/requirements.md): 8 requirements written as EARS acceptance criteria.
   - [`design.md`](.kiro/specs/haunted-kernel/design.md): architecture, design decisions, and 13 numbered correctness properties.
   - [`tasks.md`](.kiro/specs/haunted-kernel/tasks.md): tasks in waves, each tied to requirement numbers.
-- **Property checks:** [`scripts/check.mjs`](scripts/check.mjs) checks every property in the design (P1–P11, A1–A2). Examples: "a proposal runs at most once under concurrent confirms", "invented numbers never reach the user", "action handlers have exactly one call site".
+- **Design checks:** [`scripts/check.mjs`](scripts/check.mjs) has an example-based check for every property in the design (P1–P11) plus two architecture checks (A1, A2: no domain words in the kernel, one call site for action handlers).
+- **Property-based tests:** [`test/kernel.property.test.mjs`](test/kernel.property.test.mjs) uses fast-check with Node's test runner, 200 random cases per property (`FC_RUNS=2000 npm test` for a deeper run):
+  - rule purity and replay determinism on deep-frozen random frame sequences;
+  - raised/resolved events always rebuild the active set;
+  - a sustained threshold checked against a reference model;
+  - formatter output always read back by the fact guard as one quantity, and invented values always reported;
+  - a model-based proposal test with racing confirms and exact TTL edges;
+  - for any LLM output, the reply the user sees passes the fact guard;
+  - for both apps, every alert template quotes its evidence.
+- **What the property tests found:** three template messages spoke numbers that were not in the evidence, even though templates are the "safe" fallback: "All 0 watched spirits rest", "2 hauntings stir", and "1 of the last 10 runs". Two app alert templates also dropped the subject's name. All of them are fixed. Deliberately broken kernels (a threshold off by one, a second LLM attempt skipping the guard, a repeated `source_unavailable`, an exclusive TTL boundary) each fail a property.
 - **Hooks:**
   - [`check-after-task`](.kiro/hooks/check-after-task.json) runs `npm run check` when a spec task completes.
   - [`typecheck-on-save`](.kiro/hooks/typecheck-on-save.json) type-checks on every TypeScript save.
-  - [`kernel-domain-guard`](.kiro/hooks/kernel-domain-guard.json) flags domain words (container, sensor, pump, …) that leak into the kernel.
+  - [`kernel-domain-guard`](.kiro/hooks/kernel-domain-guard.json) flags domain words (container, sensor, pipeline, runner, …) that leak into the kernel.
 - **Steering:** [`.kiro/steering/kernel.md`](.kiro/steering/kernel.md) holds the rules that must not break: confirm-only actions, fact-guarded speech, speech by id, and no runtime dependencies.
 
 ## Repository layout
@@ -215,9 +240,10 @@ packages/kernel/src/
   env.ts        aiFromEnv: shared OpenRouter setup
   messages.ts   message store for speech by id
   kernel.ts     createKernel: polling, alert queues, chat, confirm, recovery checks
-apps/homelab/   simulator, haunting config, node:http server, static web UI
+apps/pipeline/   CI simulator, haunting config, node:http server, static web UI
 apps/greenhouse/ simulator, haunting config, terminal UI, demo script
-scripts/check.mjs  property and architecture checks for the kernel
+scripts/check.mjs  design and architecture checks for the kernel
+test/            fast-check property tests
 .kiro/           spec, hooks, and steering
 docs/            demo video and screenshots
 ```

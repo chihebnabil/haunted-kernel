@@ -1,18 +1,18 @@
 import { fileURLToPath } from "node:url";
 import { aiFromEnv, createKernel, createLogger } from "@haunted/kernel";
-import { homelabHaunting, THRESHOLDS } from "./haunting.js";
-import { createHomelabServer } from "./server.js";
-import { HomelabSimulator } from "./simulator.js";
+import { LIMITS, pipelineHaunting } from "./haunting.js";
+import { createPipelineServer } from "./server.js";
+import { PipelineSimulator } from "./simulator.js";
 
 const env = process.env;
-const ai = aiFromEnv(env, { appName: "Haunted Homelab" });
+const ai = aiFromEnv(env, { appName: "Haunted Pipeline" });
 const logger = createLogger({ level: env.HAUNTED_LOG_LEVEL === "debug" ? "debug" : "info", secrets: ai.secrets });
 
-const sim = new HomelabSimulator({ seed: Number(env.HAUNTED_SIM_SEED ?? 1337) });
-const pollIntervalMs = Math.max(1000, Number(env.HAUNTED_POLL_INTERVAL_MS ?? 5000));
+const sim = new PipelineSimulator({ seed: Number(env.HAUNTED_SIM_SEED ?? 4242) });
+const pollIntervalMs = Math.max(1000, Number(env.HAUNTED_POLL_INTERVAL_MS ?? 1000));
 const kernel = createKernel({
   source: sim,
-  ...homelabHaunting(sim),
+  ...pipelineHaunting(sim),
   ...(ai.llm ? { llm: ai.llm } : {}),
   ...(ai.speech ? { speech: ai.speech } : {}),
   pollIntervalMs,
@@ -26,18 +26,18 @@ const allowedOrigins = (env.HAUNTED_ALLOWED_ORIGINS ?? env.RENDER_EXTERNAL_URL ?
   .map((s) => s.trim())
   .filter(Boolean);
 
-const server = createHomelabServer({
+const server = createPipelineServer({
   kernel,
   sim,
   logger,
   publicDir: fileURLToPath(new URL("../public/", import.meta.url)),
-  info: { ...ai.summary, thresholds: THRESHOLDS, pollIntervalMs },
+  info: { ...ai.summary, thresholds: LIMITS, pollIntervalMs },
   allowedOrigins,
 });
 
 server.listen(port, host, () => {
   kernel.start();
-  logger.info("haunted homelab is awake", {
+  logger.info("haunted pipeline is awake", {
     url: `http://${host}:${port}`,
     llm: ai.summary.llmModel ?? "templates only (set HAUNTED_OPENROUTER_API_KEY)",
   });

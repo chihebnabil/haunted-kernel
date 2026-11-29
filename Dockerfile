@@ -1,10 +1,10 @@
-# Haunted Homelab demo image. The greenhouse app is included and can be run with:
+# Haunted Pipeline demo image. The greenhouse app is included and can be run with:
 #   docker run -it --rm <image> node apps/greenhouse/dist/main.js
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json tsconfig.base.json ./
 COPY packages/kernel/package.json packages/kernel/
-COPY apps/homelab/package.json apps/homelab/
+COPY apps/pipeline/package.json apps/pipeline/
 COPY apps/greenhouse/package.json apps/greenhouse/
 RUN npm ci
 COPY packages packages
@@ -19,12 +19,12 @@ COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/packages/kernel/package.json packages/kernel/package.json
 COPY --from=build /app/packages/kernel/dist packages/kernel/dist
-COPY --from=build /app/apps/homelab/package.json apps/homelab/package.json
-COPY --from=build /app/apps/homelab/dist apps/homelab/dist
-COPY --from=build /app/apps/homelab/public apps/homelab/public
+COPY --from=build /app/apps/pipeline/package.json apps/pipeline/package.json
+COPY --from=build /app/apps/pipeline/dist apps/pipeline/dist
+COPY --from=build /app/apps/pipeline/public apps/pipeline/public
 COPY --from=build /app/apps/greenhouse/package.json apps/greenhouse/package.json
 COPY --from=build /app/apps/greenhouse/dist apps/greenhouse/dist
 COPY --from=build /app/apps/greenhouse/demo.txt apps/greenhouse/demo.txt
 USER node
 EXPOSE 3000
-CMD ["node", "apps/homelab/dist/main.js"]
+CMD ["node", "apps/pipeline/dist/main.js"]

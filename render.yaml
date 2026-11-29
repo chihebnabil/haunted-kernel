@@ -1,12 +1,12 @@
-# Render blueprint: one free web service running the Haunted Homelab demo.
+# Render blueprint: one free web service running the Haunted Pipeline demo.
 # Deploy: https://render.com/deploy?repo=https://github.com/chihebnabil/haunted-kernel
 services:
   - type: web
-    name: haunted-homelab
+    name: haunted-pipeline
     runtime: node
     plan: free
     buildCommand: npm ci && npm run build
-    startCommand: node apps/homelab/dist/main.js
+    startCommand: node apps/pipeline/dist/main.js
     healthCheckPath: /api/state
     envVars:
       - key: NODE_VERSION

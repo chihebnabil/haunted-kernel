@@ -44,6 +44,8 @@ flowchart LR
 7. **Alert events precede their messages.** UIs can render the alert before the chat line that references it.
 8. **Speech by id.** There is no API that voices caller text.
 9. **Templates are first-class.** The kernel must be fully usable offline; the LLM only improves wording.
+10. **A resolved alert withdraws its pending proposal.** If the problem clears on its own, the fix is no longer offered.
+11. **Templates obey the fact guard too.** A template may only speak numbers that are in the evidence; property tests check this for every app.
 
 ## Correctness properties
 
@@ -67,14 +69,34 @@ Each is checked by `scripts/check.mjs` (`npm run check`).
 
 ## Apps
 
-| | Homelab | Greenhouse |
+| | Pipeline | Greenhouse |
 |---|---|---|
-| Subjects | host, filesystems, containers | three beds, one pump |
-| Built-in rules | `threshold` ×3, `stateIs` ×2 | `threshold` ×2, `missingHeartbeat`, `flapping` |
-| Custom rule | `new_container_cpu` | none |
-| Actions | restart, stop | open_vent, water, reboot, lock_pump |
+| Subjects | four pipelines, three runners, the job queue | three beds, one pump |
+| Built-in rules | `threshold` ×3 (fail streak, flaky runs, sustained queue wait), `missingHeartbeat` | `threshold` ×2, `missingHeartbeat`, `flapping` |
+| Custom rule | `slow_build`: build-time regression against each pipeline's own baseline, kept in rule memory | none |
+| Actions | revert, retry, quarantine, clear_cache, restart_runner, scale_up | open_vent, water, reboot, lock_pump |
 | UI | `node:http` + SSE + static HTML/CSS/JS | `node:readline`, scriptable via stdin |
 | Voice | OpenRouter speech or browser speech | text only |
+
+## Testing strategy
+
+Two layers, both run by `npm run check`:
+
+1. **Design checks** (`scripts/check.mjs`): one example-based check per property P1–P11, plus architecture checks A1–A2 that read the kernel source.
+2. **Property-based tests** (`test/kernel.property.test.mjs`, fast-check + `node:test`, 200 cases per property by default, `FC_RUNS` to raise it):
+
+| Test | Properties |
+|---|---|
+| Deep-frozen random frame sequences replay to identical events | P1 |
+| Raised/resolved events rebuild the active set; failed reads resolve nothing | P2, P5 |
+| Sustained threshold matches a reference model for any samples and `forMs` | P2 |
+| Formatter output is read back as exactly one quantity | P6 |
+| Replies built from evidence pass; any invented value is reported | P6 |
+| Model-based proposal sequences with racing confirms and exact TTL edges | P8, P9 |
+| For any LLM output, the reply the user sees passes the fact guard | P10 |
+| For both apps, every alert template quotes its evidence | P7, Req 7.5 |
+
+The property tests found three template messages that spoke numbers absent from the evidence, and two app templates that dropped the subject's name. Mutation runs confirmed that an off-by-one threshold, an unguarded second LLM attempt, a repeated `source_unavailable`, and an exclusive TTL boundary each fail a property.
 
 ## Error handling
 

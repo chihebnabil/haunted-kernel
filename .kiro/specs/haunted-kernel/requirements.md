@@ -2,11 +2,11 @@
 
 ## Introduction
 
-Haunted Kernel is a small, domain-agnostic core extracted from Haunted Homelab. It watches a stream of frames, evaluates pure rules, raises alerts with evidence, lets an LLM speak only numbers present in that evidence, and runs actions only after explicit human confirmation. Two apps prove the kernel is reusable: a web dashboard for a homelab and a terminal UI for a greenhouse.
+Haunted Kernel is a small, domain-agnostic core that generalizes ideas first built in Haunted Homelab (a separate project). It watches a stream of frames, evaluates pure rules, raises alerts with evidence, lets an LLM speak only numbers present in that evidence, and runs actions only after explicit human confirmation. Two apps in unrelated domains prove the kernel is reusable: a web séance board for CI/CD pipelines and a terminal UI for a greenhouse.
 
 ## Glossary
 
-- **Kernel**: the `@haunted/kernel` package. Knows nothing about containers, sensors, or any domain.
+- **Kernel**: the `@haunted/kernel` package. Knows nothing about pipelines, sensors, or any domain.
 - **Adapter**: app code that maps a domain onto Subjects and supplies rules, metric formatting, actions, a proposal policy, and a persona.
 - **Subject**: one watched thing with an `id`, a `kind`, an optional `state`, numeric `metrics`, and an optional `lastSeenAt` heartbeat.
 - **Frame**: all Subjects read at one moment (`at`, epoch ms).
@@ -24,7 +24,7 @@ Haunted Kernel is a small, domain-agnostic core extracted from Haunted Homelab. 
 
 1. THE Kernel SHALL accept Frames from `Source.read()` on a fixed poll interval.
 2. THE Kernel SHALL accept Frames pushed with `ingest(frame)` and evaluate them exactly like polled Frames.
-3. THE Kernel source code SHALL NOT reference any adapter domain (containers, Docker, sensors, beds, pumps).
+3. THE Kernel source code SHALL NOT reference any adapter domain (pipelines, runners, commits, containers, sensors, beds, pumps).
 4. WHEN a read takes longer than the read timeout (default `min(pollInterval, 10 s)`), THE Kernel SHALL treat it as a failed read.
 5. WHILE a read is in flight, THE Kernel SHALL skip new poll ticks instead of overlapping reads.
 
@@ -83,12 +83,14 @@ Haunted Kernel is a small, domain-agnostic core extracted from Haunted Homelab. 
 **User story:** As a judge, I want to see the kernel reused, so that I can tell the core is real.
 
 1. THE repository SHALL contain at least two apps in different domains with different UIs, each depending only on the kernel's public API.
-2. THE Homelab app SHALL provide a web UI: live status, alerts with evidence and confirm/dismiss, chat, an incident simulator, and voice.
+2. THE Pipeline app SHALL provide a web UI: live pipeline stages and run history, runners, the job queue, alerts with evidence and confirm/dismiss, chat, an incident simulator, and voice.
 3. THE Greenhouse app SHALL provide a terminal UI that runs interactively or from a piped script.
 4. BOTH apps SHALL run without an API key.
+5. Every alert template in both apps SHALL quote its subject and measured value, stay within 40 words, and pass the fact guard.
+6. Template replies SHALL contain only numbers present in the evidence.
 
 ## Requirement 8: Secrets and exposure
 
 1. THE OpenRouter key SHALL come only from `HAUNTED_OPENROUTER_API_KEY` and SHALL be scrubbed from every log line and provider error.
-2. THE Homelab server SHALL bind to `127.0.0.1` by default and SHALL reject cross-origin mutating requests.
-3. THE Homelab server SHALL rate-limit chat and speech per client and SHALL cap LLM calls per day.
+2. THE Pipeline server SHALL bind to `127.0.0.1` by default and SHALL reject cross-origin mutating requests.
+3. THE Pipeline server SHALL rate-limit chat and speech per client and SHALL cap LLM calls per day.

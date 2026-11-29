@@ -277,6 +277,11 @@ class HauntedKernel implements Kernel {
     if (this.#resolved.length > MAX_RESOLVED) this.#resolved.shift();
     this.#emit({ type: "alert.resolved", alert: resolved });
     this.#say("recovery", text, { id: messageId, alertId: alert.id });
+    // The problem went away on its own, so its proposed fix is no longer needed.
+    if (alert.proposalId !== undefined) {
+      const out = this.#proposals.cancel(alert.proposalId);
+      if (out.ok) this.#emit({ type: "proposal.updated", proposal: out.proposal });
+    }
   }
 
   #alertProposal(f: Finding): Proposal | undefined {
@@ -364,9 +369,10 @@ class HauntedKernel implements Kernel {
       });
     }
     if (active.length > 0) {
-      return [`${active.length === 1 ? "One haunting stirs" : `${active.length} hauntings stir`}.`, ...active.map((a) => a.message)];
+      return [active.length === 1 ? "A haunting stirs." : "Several hauntings stir.", ...active.map((a) => a.message)];
     }
-    return [`All ${frame.subjects.length} watched spirits rest quietly. Ask me about any of them by name.`];
+    // No count here: every number the ghost speaks must come from the evidence, templates included.
+    return ["Every watched spirit rests quietly. Ask me about any of them by name."];
   }
 
   // -------------------------------------------------------------------------

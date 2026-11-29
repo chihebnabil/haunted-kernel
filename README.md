@@ -9,7 +9,11 @@ The kernel was extracted from [Haunted Homelab](https://github.com/chihebnabil/h
 | [`apps/homelab`](apps/homelab) | Host, disks, containers | Web dashboard (SSE, voice) | `threshold` (sustained CPU, memory, disk), `stateIs` (exited after running, restarting), a custom "new hot container" rule |
 | [`apps/greenhouse`](apps/greenhouse) | Planting beds, sensors, a pump | Terminal (readline, scriptable) | `threshold` (heat for 10 s, dry soil), `missingHeartbeat`, `flapping` |
 
-![Haunted Homelab web dashboard: alert cards, container status, and a restart proposal in chat](docs/homelab.png)
+**▶ [Watch the 75-second demo](docs/demo.webm)** (webm, 13 MB): both apps and the shared kernel, with captions.
+
+[![Deploy the Homelab demo to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/chihebnabil/haunted-kernel)
+
+![Haunted Homelab: a crashed container and a full disk, with evidence, a proposed fix, and the ghost's log summary](docs/homelab.png)
 
 ![Haunted Greenhouse terminal session: alerts, proposals, confirmations, and recovery checks](docs/greenhouse.png)
 
@@ -32,6 +36,9 @@ npm run greenhouse
 
 # Terminal greenhouse, scripted demo
 npm run build && node apps/greenhouse/dist/main.js < apps/greenhouse/demo.txt
+
+# Build everything and run the kernel's property checks
+npm run check
 ```
 
 To give the ghost a real LLM (and, in the web app, a real voice), set an [OpenRouter](https://openrouter.ai/keys) key first:
@@ -165,6 +172,35 @@ how are the orchids?          ask the ghost
 
 Lines can be piped in, and `/wait <seconds>` pauses a script. See [`apps/greenhouse/demo.txt`](apps/greenhouse/demo.txt).
 
+## Deploy the Homelab demo
+
+**Render (free):** click the button above, or create a Blueprint from this repository. [`render.yaml`](render.yaml) builds with `npm ci && npm run build` and starts the Homelab server; Render's `PORT`, `RENDER`, and `RENDER_EXTERNAL_URL` are picked up automatically, so it listens on `0.0.0.0` and accepts browser requests from its own URL. Adding `HAUNTED_OPENROUTER_API_KEY` is optional. Without it, the public demo runs in template mode and costs nothing.
+
+**Docker:**
+
+```bash
+docker build -t haunted-kernel .
+docker run --rm -p 3000:3000 haunted-kernel                                  # Homelab on http://localhost:3000
+docker run --rm -it haunted-kernel node apps/greenhouse/dist/main.js        # Greenhouse in your terminal
+```
+
+The public demo has no login. Anyone with the URL can chat and stage incidents, but actions only touch the simulator, chat and speech are rate-limited per visitor, and `HAUNTED_DAILY_LLM_CALLS` caps AI spend. Also set a credit limit on the OpenRouter key if you add one.
+
+## Built with Kiro
+
+Everything Kiro used lives in [`.kiro/`](.kiro):
+
+- **Spec:** [`.kiro/specs/haunted-kernel`](.kiro/specs/haunted-kernel)
+  - [`requirements.md`](.kiro/specs/haunted-kernel/requirements.md): 8 requirements written as EARS acceptance criteria.
+  - [`design.md`](.kiro/specs/haunted-kernel/design.md): architecture, design decisions, and 13 numbered correctness properties.
+  - [`tasks.md`](.kiro/specs/haunted-kernel/tasks.md): tasks in waves, each tied to requirement numbers.
+- **Property checks:** [`scripts/check.mjs`](scripts/check.mjs) checks every property in the design (P1–P11, A1–A2). Examples: "a proposal runs at most once under concurrent confirms", "invented numbers never reach the user", "action handlers have exactly one call site".
+- **Hooks:**
+  - [`check-after-task`](.kiro/hooks/check-after-task.json) runs `npm run check` when a spec task completes.
+  - [`typecheck-on-save`](.kiro/hooks/typecheck-on-save.json) type-checks on every TypeScript save.
+  - [`kernel-domain-guard`](.kiro/hooks/kernel-domain-guard.json) flags domain words (container, sensor, pump, …) that leak into the kernel.
+- **Steering:** [`.kiro/steering/kernel.md`](.kiro/steering/kernel.md) holds the rules that must not break: confirm-only actions, fact-guarded speech, speech by id, and no runtime dependencies.
+
 ## Repository layout
 
 ```text
@@ -181,6 +217,9 @@ packages/kernel/src/
   kernel.ts     createKernel: polling, alert queues, chat, confirm, recovery checks
 apps/homelab/   simulator, haunting config, node:http server, static web UI
 apps/greenhouse/ simulator, haunting config, terminal UI, demo script
+scripts/check.mjs  property and architecture checks for the kernel
+.kiro/           spec, hooks, and steering
+docs/            demo video and screenshots
 ```
 
 ## License

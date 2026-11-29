@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Type-check on save",
+      "trigger": "PostFileSave",
+      "matcher": "(packages|apps)/.*\\.ts$",
+      "description": "Type-check every workspace after a TypeScript file is saved, so type errors surface immediately.",
+      "action": {
+        "type": "command",
+        "command": "npm run typecheck --silent 2>&1 | grep -E 'error TS' || true",
+        "timeout": 120
+      }
+    }
+  ]
+}

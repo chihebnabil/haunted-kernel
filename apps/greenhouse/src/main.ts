@@ -10,7 +10,7 @@ import { greenhouseHaunting, LIMITS, metrics } from "./haunting.js";
 
 const env = process.env;
 const interactive = Boolean(process.stdin.isTTY);
-const color = Boolean(process.stdout.isTTY) && env.NO_COLOR === undefined;
+const color = (Boolean(process.stdout.isTTY) || Boolean(env.FORCE_COLOR)) && env.NO_COLOR === undefined;
 const paint = (code: string) => (s: string) => (color ? `\x1b[${code}m${s}\x1b[0m` : s);
 const c = { ghost: paint("38;5;158"), dim: paint("2"), warn: paint("38;5;214"), crit: paint("38;5;204"), ok: paint("38;5;114"), bold: paint("1") };
 

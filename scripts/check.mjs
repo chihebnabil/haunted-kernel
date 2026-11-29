@@ -175,7 +175,7 @@ console.log("architecture");
 
 await check("A1 the kernel stays domain-agnostic", () => {
   const dir = new URL("../packages/kernel/src/", import.meta.url);
-  const banned = /\b(docker|dockerode|container|plex|greenhouse|sensor|pump|basil|orchid)s?\b/i;
+  const banned = /\b(docker|dockerode|container|plex|greenhouse|sensor|pump|basil|orchid|pipeline|runner|commit)s?\b/i;
   for (const file of readdirSync(dir)) {
     const lines = readFileSync(new URL(file, dir), "utf8").split("\n");
     lines.forEach((line, i) => {

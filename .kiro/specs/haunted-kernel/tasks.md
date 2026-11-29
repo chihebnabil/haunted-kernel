@@ -16,22 +16,35 @@ Each task cites the requirements it implements. `*` marks optional work.
 
 ## Wave 2: Apps (parallel)
 
-- [x] 10. Homelab simulator with five incidents and a custom `new_container_cpu` rule. _(7.1, 7.2)_
-- [x] 11. Homelab `node:http` server: state, SSE, ask, confirm/cancel, speech by id, incidents; origin guard and rate limits. _(6.2, 8.2, 8.3)_
-- [x] 12. Homelab web UI: summary, gauges with history, Hauntings with evidence and countdowns, chat, incidents, voice. _(7.2)_
-- [x] 13. Greenhouse simulator: beds with heartbeats, a flapping pump, four incidents. _(7.1, 7.3)_
-- [x] 14. Greenhouse terminal UI: commands, short proposal numbers, piped scripts with `/wait`. _(7.3, 7.4)_
+- [x] 10. Greenhouse simulator: beds with heartbeats, a flapping pump, four incidents. _(7.1, 7.3)_
+- [x] 11. Greenhouse terminal UI: commands, short proposal numbers, piped scripts with `/wait`. _(7.3, 7.4)_
+- [x] 12. ~~Homelab web app~~, replaced in task 22 so this entry does not overlap the separate Haunted Homelab project.
 
 ## Checkpoint A
 
-- [x] 15. `npm run check` passes: builds every workspace and runs the property checks P1–P11 and A1–A2.
+- [x] 13. `npm run check` passes: builds every workspace and runs the design checks P1–P11 and A1–A2.
 
 ## Wave 3: Demo readiness
 
-- [x] 16. Replace the retired default TTS model with one listed by OpenRouter's speech-models endpoint; make the format configurable. _(6.3)_
-- [x] 17. Homelab costume: intro curtain (also unlocks audio), fog, moon, display type, apparition on critical alerts; respects reduced motion. _(7.2)_
-- [x] 18. Deploy config: `render.yaml` blueprint and a `Dockerfile`. _(8.2)_
-- [x] 19. Recorded demo clips for both apps in `docs/`. _(7.1)_
-- [ ] 20. Publish a live demo URL. Needs a Render account (one click with the blueprint).
-- [ ]* 21. Real Docker adapter for Homelab (socket, TCP, SSH), ported from haunted-homelab.
-- [ ]* 22. Third adapter (for example CI pipelines) to show the kernel scales beyond two apps.
+- [x] 14. Replace the retired default TTS model with one listed by OpenRouter's speech-models endpoint; make the format configurable. _(6.3)_
+- [x] 15. Web costume: intro curtain (also unlocks audio), atmosphere, display type, an apparition on critical alerts; respects reduced motion. _(7.2)_
+- [x] 16. Deploy config: `render.yaml` blueprint and a `Dockerfile`. _(8.2)_
+
+## Wave 4: Distinct second app and property-based tests
+
+- [x] 17. Pipeline simulator: four pipelines with build → test → deploy runs, an automatic retry on failure, runners with heartbeats, a job queue, five incidents. _(7.1, 7.2)_
+- [x] 18. Pipeline haunting: `threshold` and `missingHeartbeat` rules, a custom build-time regression rule with per-pipeline baselines, six actions with recovery checks, release-engineer persona. _(2.2, 2.3, 5.2, 5.7)_
+- [x] 19. Pipeline web UI: candle-lit lanes, tombstone run history, runners, queue meter, curses with rituals, séance chat, voice. _(7.2)_
+- [x] 20. Kernel: withdraw an alert's pending proposal when the alert resolves on its own. _(5.2)_
+- [x] 21. fast-check property tests for the engine, fact guard, proposals, end-to-end replies, and both apps' templates; fix every template they caught speaking unbacked numbers. _(2, 4, 5, 7.5, 7.6)_
+- [x] 22. Remove the Homelab app; point deploy config, docs, and the domain guard at the Pipeline app.
+- [x] 23. Re-record the demo with both apps running live (the greenhouse segment drives the real CLI process).
+
+## Checkpoint B
+
+- [x] 24. `npm run check` passes: design checks and property tests.
+
+## Open
+
+- [ ] 25. Publish a live demo URL. Needs a Render account (one click with the blueprint).
+- [ ]* 26. Real CI adapter (GitHub Actions REST API) behind the same `Source` interface.

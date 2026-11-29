@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Haunted Pipeline</title>
+    <link rel="icon" href="/ghost.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/cinzel-700.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#question">Skip to the ghost</a>
+
+    <div class="atmosphere" aria-hidden="true">
+      <div class="glow glow-1"></div>
+      <div class="glow glow-2"></div>
+      <div class="mist"></div>
+    </div>
+    <div id="flash" class="flash" aria-hidden="true"></div>
+    <div id="apparition" class="apparition" aria-hidden="true"><img src="/ghost.svg" alt="" /></div>
+
+    <div id="intro" class="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title" hidden>
+      <div class="intro-card">
+        <div class="candles" aria-hidden="true"><i></i><i></i><i></i></div>
+        <h2 id="intro-title">The builds are restless tonight</h2>
+        <p>The ghost of a release engineer haunts your CI. It reads every pipeline, runner, and queue, speaks only numbers it can prove, and casts no fix until you confirm.</p>
+        <div class="intro-actions">
+          <button id="enter-voice" class="btn btn-primary" type="button">Begin the séance</button>
+          <button id="enter-silent" class="btn btn-quiet" type="button">Watch in silence</button>
+        </div>
+        <p class="hint">Tip: open "Cast a curse" and push a bad commit.</p>
+      </div>
+    </div>
+
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-mark" src="/ghost.svg" alt="" width="34" height="34" />
+        <div>
+          <h1>Haunted Pipeline</h1>
+          <p id="subtitle" class="subtitle">Lighting the candles…</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span id="conn" class="conn" data-state="connecting" role="status"><span class="dot" aria-hidden="true"></span><span class="conn-text">Connecting</span></span>
+        <span id="mode" class="badge"></span>
+        <button id="voice" class="btn btn-quiet" type="button" aria-pressed="false">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path class="i-on" d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/><path class="i-off" d="M4 9v6h4l5 4V5L8 9H4zm16.6 6.2-1.4 1.4L17 14.4l-2.2 2.2-1.4-1.4 2.2-2.2-2.2-2.2 1.4-1.4 2.2 2.2 2.2-2.2 1.4 1.4-2.2 2.2z"/></svg>
+          <span id="voice-label">Voice off</span>
+        </button>
+      </div>
+    </header>
+
+    <section id="summary" class="summary" data-level="ok" aria-live="polite">
+      <div class="summary-candle" aria-hidden="true"><i></i></div>
+      <div>
+        <p id="summary-title" class="summary-title">Reading the pipelines…</p>
+        <p id="summary-detail" class="summary-detail"></p>
+      </div>
+    </section>
+
+    <main class="layout">
+      <div class="col-main">
+        <section class="panel board" aria-labelledby="board-title">
+          <div class="panel-head">
+            <h2 id="board-title">The pipelines</h2>
+            <span class="legend hint" aria-hidden="true">
+              <span><i class="tomb passed"></i>passed</span>
+              <span><i class="tomb retried"></i>passed on retry</span>
+              <span><i class="tomb failed"></i>failed</span>
+            </span>
+          </div>
+          <ol id="lanes" class="lanes"></ol>
+        </section>
+
+        <div class="row-2">
+          <section class="panel" aria-labelledby="runners-title">
+            <div class="panel-head"><h2 id="runners-title">Runners</h2><span id="runner-hint" class="hint"></span></div>
+            <ul id="runners" class="lanterns"></ul>
+          </section>
+          <section class="panel" aria-labelledby="queue-title">
+            <div class="panel-head"><h2 id="queue-title">The queue</h2><span id="queue-jobs" class="hint"></span></div>
+            <div id="queue" class="queue"></div>
+          </section>
+        </div>
+
+        <details id="curses" class="panel curses">
+          <summary><span>Cast a curse</span><span id="incident-count" class="pill-count" hidden></span></summary>
+          <p class="hint">Break the simulated CI on purpose and watch the ghost react. Nothing real is touched.</p>
+          <div id="incident-grid" class="incident-grid" role="group" aria-label="Incident type"></div>
+          <div id="target-row" class="target-row" hidden>
+            <p class="hint" id="target-hint">Pick a target:</p>
+            <div id="target-chips" class="chips" role="group" aria-labelledby="target-hint"></div>
+          </div>
+          <div class="incident-foot">
+            <p id="incident-active" class="hint">No curses cast.</p>
+            <button id="clear" class="btn btn-quiet btn-sm" type="button">Lift every curse</button>
+          </div>
+        </details>
+      </div>
+
+      <div class="col-side">
+        <section class="panel hauntings" aria-labelledby="hauntings-title">
+          <div class="panel-head"><h2 id="hauntings-title">Active curses</h2><span id="haunt-count" class="hint"></span></div>
+          <ol id="active-alerts" class="alert-list" aria-live="polite"></ol>
+          <details id="lifted" class="lifted" hidden>
+            <summary>Recently lifted <span id="lifted-count" class="hint"></span></summary>
+            <ol id="lifted-list" class="lifted-list"></ol>
+          </details>
+        </section>
+
+        <section class="panel chat" aria-labelledby="chat-title">
+          <div class="panel-head"><h2 id="chat-title">Séance</h2><button id="clear-chat" class="btn btn-quiet btn-sm" type="button">Clear</button></div>
+          <ol id="log" class="log" aria-live="polite" aria-relevant="additions"></ol>
+          <div id="suggestions" class="chips suggestions" aria-label="Suggested questions"></div>
+          <form id="ask" class="ask">
+            <label class="sr-only" for="question">Your question</label>
+            <input id="question" maxlength="2000" autocomplete="off" placeholder="Why is payments-api failing?" />
+            <button id="ask-btn" class="btn btn-primary" type="submit" aria-label="Ask">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20.5 21 12 3 3.5v6.6L15 12 3 13.9z"/></svg>
+            </button>
+          </form>
+        </section>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div id="rules" class="rules" aria-label="Active rules"></div>
+      <p id="privacy" class="hint"></p>
+    </footer>
+
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

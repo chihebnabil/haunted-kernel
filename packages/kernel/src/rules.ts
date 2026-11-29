@@ -216,7 +216,7 @@ export function threshold(o: ThresholdOptions): Rule<ReadonlyMap<string, number>
         const label = metricLabel(specs, o.metric);
         const evidence: Evidence[] = [
           { label: `${labelOf(s)} ${label}`, value: measured },
-          { label: "limit", value: limitText },
+          { label: isAbove ? "alert above" : "alert below", value: limitText },
         ];
         if (forMs > 0) evidence.push({ label: "sustained for", value: formatDuration(lasted) });
         hits.push({

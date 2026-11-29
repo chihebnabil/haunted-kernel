@@ -7,11 +7,11 @@ import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { extname, join, normalize } from "node:path";
 import type { ChatTurn, Kernel, Logger } from "@haunted/kernel";
-import { INCIDENTS, type HomelabSimulator, type Incident } from "./simulator.js";
+import { INCIDENTS, type Incident, type PipelineSimulator } from "./simulator.js";
 
 export interface ServerDeps {
   kernel: Kernel;
-  sim: HomelabSimulator;
+  sim: PipelineSimulator;
   logger: Logger;
   publicDir: string;
   info: { llmModel: string | null; speechModel: string | null; thresholds: unknown; pollIntervalMs: number };
@@ -31,10 +31,12 @@ const MIME: Record<string, string> = {
 
 const MAX_BODY = 16 * 1024;
 
-export function createHomelabServer(d: ServerDeps): Server {
+export function createPipelineServer(d: ServerDeps): Server {
   const clients = new Set<ServerResponse>();
   d.kernel.on((event) => {
-    const data = `data: ${JSON.stringify(event)}\n\n`;
+    // Frames also carry the simulator's run details, which the kernel does not model.
+    const payload = event.type === "frame" ? { ...event, view: d.sim.view() } : event;
+    const data = `data: ${JSON.stringify(payload)}\n\n`;
     for (const res of clients) res.write(data);
   });
   const askLimit = windowLimiter(15, 10 * 60_000);
@@ -62,7 +64,9 @@ export function createHomelabServer(d: ServerDeps): Server {
       return send(res, 200, {
         ...d.kernel.state(),
         info: d.info,
-        containers: d.sim.containers(),
+        view: d.sim.view(),
+        pipelines: d.sim.pipelines(),
+        runners: d.sim.runners(),
         incidents: INCIDENTS,
         activeIncidents: d.sim.activeIncidents(),
       });
@@ -110,7 +114,7 @@ export function createHomelabServer(d: ServerDeps): Server {
       if (method === "POST") {
         const body = await readJson(req);
         const type = body?.type as Incident;
-        if (!INCIDENTS.includes(type)) return send(res, 400, { error: "Unknown incident." });
+        if (!Object.hasOwn(INCIDENTS, type)) return send(res, 400, { error: "Unknown incident." });
         try {
           d.sim.stage(type, typeof body?.target === "string" ? body.target : undefined);
         } catch (err) {

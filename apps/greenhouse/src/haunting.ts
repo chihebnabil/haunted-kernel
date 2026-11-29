@@ -94,7 +94,7 @@ export const persona = definePersona({
         case "pump_flapping":
           return `${capitalize(f.subjectLabel)} cannot rest. It has switched ${f.measured} like a restless spirit.`;
         default:
-          return `The greenhouse has gone dark to me. I hear only ${f.measured}.`;
+          return `${capitalize(f.subjectLabel)} has gone dark to me. I hear only ${f.measured}.`;
       }
     },
     recovery: (f) => `${capitalize(f.subjectLabel)} is at peace again. The old gardener rests.`,

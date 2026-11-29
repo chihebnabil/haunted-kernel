@@ -12,7 +12,7 @@ export interface PersonaTemplates {
   actionDone(p: Proposal, actionLabel: string): string;
   actionFailed(p: Proposal, actionLabel: string, error: string): string;
   verified(p: Proposal, actionLabel: string, ok: boolean, state: string | undefined): string;
-  /** Chat fallback built from fact lines. */
+  /** Chat fallback built from complete sentences that quote the facts. */
   facts(lines: readonly string[]): string;
 }
 
@@ -39,8 +39,7 @@ export const defaultTemplates: PersonaTemplates = {
     ok
       ? `${p.target} answered the call after ${label.toLowerCase()}${state ? ` and is ${state}` : ""}. The spirits are calm.`
       : `${p.target} did not settle after ${label.toLowerCase()}${state ? `; it is ${state}` : ""}. Something still lingers.`,
-  facts: (lines) =>
-    lines.length === 0 ? "The machine is silent. I sense nothing at all." : `I can only whisper what I see. ${lines.join(". ")}.`,
+  facts: (lines) => (lines.length === 0 ? "The machine is silent. I sense nothing at all yet." : lines.join(" ")),
 };
 
 export const defaultPersona: Persona = {

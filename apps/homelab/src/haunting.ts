@@ -36,7 +36,7 @@ function newHotContainer(limit: number): Rule<ReadonlySet<string>> {
   return {
     id: "new_container_cpu",
     severity: "warning",
-    description: `new container above ${formatPercent(limit)} cpu`,
+    description: `Unknown container above ${limit}% CPU`,
     initialMemory: () => new Set(),
     evaluate(frame, latch, { previous }) {
       const seen = new Set(previous?.subjects.map((s) => s.id));
@@ -65,11 +65,11 @@ function newHotContainer(limit: number): Rule<ReadonlySet<string>> {
 }
 
 export const rules = [
-  threshold({ id: "host_cpu", kinds: ["host"], metric: "cpu", above: THRESHOLDS.cpuPercent, forMs: THRESHOLDS.cpuDurationMs }),
-  threshold({ id: "host_memory", kinds: ["host"], metric: "memory", above: THRESHOLDS.memoryPercent }),
-  threshold({ id: "disk", kinds: ["filesystem"], metric: "used", above: THRESHOLDS.diskPercent }),
-  stateIs({ id: "container_exited", kinds: ["container"], states: ["exited"], after: ["running"] }),
-  stateIs({ id: "container_restarting", kinds: ["container"], states: ["restarting"] }),
+  threshold({ id: "host_cpu", kinds: ["host"], metric: "cpu", above: THRESHOLDS.cpuPercent, forMs: THRESHOLDS.cpuDurationMs, description: "Host CPU above 90% for 30 s" }),
+  threshold({ id: "host_memory", kinds: ["host"], metric: "memory", above: THRESHOLDS.memoryPercent, description: "Host memory above 90%" }),
+  threshold({ id: "disk", kinds: ["filesystem"], metric: "used", above: THRESHOLDS.diskPercent, description: "Filesystem above 90% full" }),
+  stateIs({ id: "container_exited", kinds: ["container"], states: ["exited"], after: ["running"], description: "Container crashed after running" }),
+  stateIs({ id: "container_restarting", kinds: ["container"], states: ["restarting"], description: "Container stuck restarting" }),
   newHotContainer(THRESHOLDS.cpuPercent),
 ];
 

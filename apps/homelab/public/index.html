@@ -3,56 +3,110 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
     <title>Haunted Homelab</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>👻</text></svg>" />
+    <link rel="icon" href="/ghost.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <header class="top">
-      <h1><span aria-hidden="true">👻</span> Haunted Homelab</h1>
-      <span id="mode" class="pill">connecting…</span>
-      <button id="voice" class="btn ghost-btn" type="button" aria-pressed="false">Wake the ghost</button>
+    <a class="skip" href="#question">Skip to the ghost</a>
+
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-mark" src="/ghost.svg" alt="" width="36" height="36" />
+        <div>
+          <h1>Haunted Homelab</h1>
+          <p id="subtitle" class="subtitle">Waking the ghost…</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span id="conn" class="conn" data-state="connecting" role="status"><span class="dot" aria-hidden="true"></span><span class="conn-text">Connecting</span></span>
+        <span id="mode" class="badge" title=""></span>
+        <button id="voice" class="btn btn-quiet" type="button" aria-pressed="false">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path class="i-on" d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/><path class="i-off" d="M4 9v6h4l5 4V5L8 9H4zm16.6 6.2-1.4 1.4L17 14.4l-2.2 2.2-1.4-1.4 2.2-2.2-2.2-2.2 1.4-1.4 2.2 2.2 2.2-2.2 1.4 1.4-2.2 2.2z"/></svg>
+          <span id="voice-label">Voice off</span>
+        </button>
+      </div>
     </header>
 
-    <aside id="alerts" class="alerts" aria-label="Hauntings" aria-live="assertive"></aside>
+    <section id="summary" class="summary" data-level="ok" aria-live="polite">
+      <div class="summary-icon" aria-hidden="true"></div>
+      <div>
+        <p id="summary-title" class="summary-title">Listening to the machine…</p>
+        <p id="summary-detail" class="summary-detail"></p>
+      </div>
+    </section>
 
-    <main class="layout">
-      <section class="panel" aria-labelledby="status-title">
-        <h2 id="status-title">The machine</h2>
-        <div id="host" class="gauges"></div>
-        <table class="containers">
-          <thead>
-            <tr><th>Container</th><th>State</th><th>CPU</th><th>Memory</th></tr>
-          </thead>
-          <tbody id="containers"></tbody>
-        </table>
+    <main class="grid">
+      <section class="card machine" aria-labelledby="machine-title">
+        <div class="card-head">
+          <h2 id="machine-title">The machine</h2>
+          <span id="updated" class="hint"></span>
+        </div>
+        <div id="gauges" class="gauges"></div>
+        <div class="table-wrap">
+          <table class="containers">
+            <caption class="sr-only">Containers</caption>
+            <thead>
+              <tr><th scope="col">Container</th><th scope="col">State</th><th scope="col" class="num">CPU</th><th scope="col" class="num">Memory</th><th scope="col"><span class="sr-only">Ask</span></th></tr>
+            </thead>
+            <tbody id="containers"></tbody>
+          </table>
+        </div>
 
-        <form id="incident" class="incident" aria-labelledby="incident-title">
-          <h3 id="incident-title">Summon an incident</h3>
-          <div class="row">
-            <select id="incident-type" aria-label="Incident type"></select>
-            <select id="incident-target" aria-label="Target container"></select>
-            <button class="btn" type="submit">Stage</button>
-            <button class="btn subtle" id="clear" type="button">Clear all</button>
+        <details id="incidents" class="incidents">
+          <summary>
+            <span>Summon an incident</span>
+            <span id="incident-count" class="pill-count" hidden></span>
+          </summary>
+          <p class="hint">Break the simulated homelab on purpose and watch the ghost react. Nothing real is touched.</p>
+          <div id="incident-grid" class="incident-grid" role="group" aria-label="Incident type"></div>
+          <div id="target-row" class="target-row" hidden>
+            <p class="hint" id="target-hint">Pick a container:</p>
+            <div id="target-chips" class="chips" role="group" aria-labelledby="target-hint"></div>
           </div>
-          <p id="incident-status" class="muted" role="status"></p>
-        </form>
+          <div class="incident-foot">
+            <p id="incident-active" class="hint">No incidents staged.</p>
+            <button id="clear" class="btn btn-quiet btn-sm" type="button">Calm everything</button>
+          </div>
+        </details>
       </section>
 
-      <section class="panel chat" aria-labelledby="chat-title">
-        <h2 id="chat-title">Speak with the ghost</h2>
-        <ol id="log" class="log" aria-live="polite"></ol>
+      <section class="card hauntings" aria-labelledby="hauntings-title">
+        <div class="card-head">
+          <h2 id="hauntings-title">Hauntings</h2>
+          <span id="haunt-count" class="hint"></span>
+        </div>
+        <ol id="active-alerts" class="alert-list" aria-live="polite"></ol>
+        <details id="lifted" class="lifted" hidden>
+          <summary>Recently lifted <span id="lifted-count" class="hint"></span></summary>
+          <ol id="lifted-list" class="lifted-list"></ol>
+        </details>
+      </section>
+
+      <section class="card chat" aria-labelledby="chat-title">
+        <div class="card-head">
+          <h2 id="chat-title">Ask the ghost</h2>
+          <button id="clear-chat" class="btn btn-quiet btn-sm" type="button">Clear</button>
+        </div>
+        <ol id="log" class="log" aria-live="polite" aria-relevant="additions"></ol>
+        <div id="suggestions" class="chips suggestions" aria-label="Suggested questions"></div>
         <form id="ask" class="ask">
-          <input id="question" maxlength="2000" autocomplete="off" placeholder="Is plex okay? What haunts the host?" aria-label="Question" />
-          <button class="btn" type="submit">Ask</button>
+          <label class="sr-only" for="question">Your question</label>
+          <input id="question" maxlength="2000" autocomplete="off" placeholder="Ask about a container, the host, or a haunting…" />
+          <button id="ask-btn" class="btn btn-primary" type="submit" aria-label="Ask">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20.5 21 12 3 3.5v6.6L15 12 3 13.9z"/></svg>
+          </button>
         </form>
       </section>
     </main>
 
-    <footer class="foot">
-      <p id="rules" class="muted"></p>
-      <p id="privacy" class="muted"></p>
+    <footer class="footer">
+      <div id="rules" class="rules" aria-label="Active rules"></div>
+      <p id="privacy" class="hint"></p>
     </footer>
+
+    <div id="toasts" class="toasts" aria-live="polite"></div>
 
     <script type="module" src="/app.js"></script>
   </body>

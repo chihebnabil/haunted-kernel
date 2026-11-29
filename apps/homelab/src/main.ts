@@ -9,12 +9,13 @@ const ai = aiFromEnv(env, { appName: "Haunted Homelab" });
 const logger = createLogger({ level: env.HAUNTED_LOG_LEVEL === "debug" ? "debug" : "info", secrets: ai.secrets });
 
 const sim = new HomelabSimulator({ seed: Number(env.HAUNTED_SIM_SEED ?? 1337) });
+const pollIntervalMs = Math.max(1000, Number(env.HAUNTED_POLL_INTERVAL_MS ?? 5000));
 const kernel = createKernel({
   source: sim,
   ...homelabHaunting(sim),
   ...(ai.llm ? { llm: ai.llm } : {}),
   ...(ai.speech ? { speech: ai.speech } : {}),
-  pollIntervalMs: Math.max(1000, Number(env.HAUNTED_POLL_INTERVAL_MS ?? 5000)),
+  pollIntervalMs,
   logger,
 });
 
@@ -30,7 +31,7 @@ const server = createHomelabServer({
   sim,
   logger,
   publicDir: fileURLToPath(new URL("../public/", import.meta.url)),
-  info: { ...ai.summary, thresholds: THRESHOLDS },
+  info: { ...ai.summary, thresholds: THRESHOLDS, pollIntervalMs },
   allowedOrigins,
 });
 

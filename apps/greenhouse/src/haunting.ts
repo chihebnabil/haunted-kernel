@@ -24,10 +24,10 @@ export const metrics: MetricSpecs = {
 };
 
 export const rules = [
-  threshold({ id: "heat", kinds: ["bed"], metric: "temp", above: LIMITS.hotC, forMs: LIMITS.hotForMs }),
-  threshold({ id: "dry_soil", kinds: ["bed"], metric: "soil", below: LIMITS.drySoil }),
-  missingHeartbeat({ id: "sensor_silent", kinds: ["bed"], maxSilenceMs: LIMITS.silenceMs }),
-  flapping({ id: "pump_flapping", kinds: ["pump"], maxChanges: LIMITS.flapChanges, windowMs: LIMITS.flapWindowMs }),
+  threshold({ id: "heat", kinds: ["bed"], metric: "temp", above: LIMITS.hotC, forMs: LIMITS.hotForMs, description: "Bed above 32 °C for 10 s" }),
+  threshold({ id: "dry_soil", kinds: ["bed"], metric: "soil", below: LIMITS.drySoil, description: "Soil moisture below 25%" }),
+  missingHeartbeat({ id: "sensor_silent", kinds: ["bed"], maxSilenceMs: LIMITS.silenceMs, description: "Sensor silent for 10 s" }),
+  flapping({ id: "pump_flapping", kinds: ["pump"], maxChanges: LIMITS.flapChanges, windowMs: LIMITS.flapWindowMs, description: "Pump switched 4+ times in 30 s" }),
 ];
 
 export function actions(gh: GreenhouseSimulator): ActionRegistry {

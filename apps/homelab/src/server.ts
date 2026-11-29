@@ -14,7 +14,7 @@ export interface ServerDeps {
   sim: HomelabSimulator;
   logger: Logger;
   publicDir: string;
-  info: { llmModel: string | null; speechModel: string | null; thresholds: unknown };
+  info: { llmModel: string | null; speechModel: string | null; thresholds: unknown; pollIntervalMs: number };
   /** Extra allowed browser origins, e.g. a public URL. The server's own host is always allowed. */
   allowedOrigins?: readonly string[];
 }

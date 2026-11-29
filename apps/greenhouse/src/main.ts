@@ -6,7 +6,7 @@
 import { createInterface } from "node:readline";
 import { aiFromEnv, createKernel, createLogger, formatDuration, type ChatTurn, type GhostMessage, type Proposal } from "@haunted/kernel";
 import { BEDS, GreenhouseSimulator, INCIDENTS, type Bed, type Incident } from "./greenhouse.js";
-import { greenhouseHaunting, metrics } from "./haunting.js";
+import { greenhouseHaunting, LIMITS, metrics } from "./haunting.js";
 
 const env = process.env;
 const interactive = Boolean(process.stdin.isTTY);
@@ -85,21 +85,38 @@ function status(): void {
   for (const s of frame.subjects) {
     if (s.kind !== "bed") continue;
     const m = s.metrics ?? {};
+    const silent = frame.at - (s.lastSeenAt ?? frame.at);
+    const temp = m.temp ?? 0;
+    const soil = m.soil ?? 0;
     rows.push([
       mark(s.id),
-      s.id,
-      s.state ?? "?",
-      metrics.temp!.format(m.temp ?? 0),
+      c.bold(s.id),
+      s.state === "online" ? c.ok("online") : c.crit(s.state ?? "?"),
+      temp > LIMITS.hotC ? c.crit(metrics.temp!.format(temp)) : metrics.temp!.format(temp),
       metrics.humidity!.format(m.humidity ?? 0),
-      metrics.soil!.format(m.soil ?? 0),
-      `${formatDuration(frame.at - (s.lastSeenAt ?? frame.at))} ago`,
-      gh.vent(s.id as Bed),
+      soil < LIMITS.drySoil ? c.crit(metrics.soil!.format(soil)) : metrics.soil!.format(soil),
+      silent > LIMITS.silenceMs ? c.crit(`${formatDuration(silent)} ago`) : c.dim(`${formatDuration(silent)} ago`),
+      gh.vent(s.id as Bed) === "open" ? c.ghost("open") : c.dim("closed"),
     ]);
   }
   const widths = rows[0]!.map((_, i) => Math.max(...rows.map((r) => stripAnsi(r[i] ?? "").length)));
   const lines = rows.map((r, ri) => r.map((cell, i) => cell + " ".repeat(widths[i]! - stripAnsi(cell).length)).join("  "));
   const pump = frame.subjects.find((s) => s.kind === "pump");
-  print([c.bold(lines[0]!), ...lines.slice(1), `${mark("pump")} pump: ${pump?.state ?? "?"}`, c.dim(`incidents: ${gh.activeIncidents().join(", ") || "none"}`)].join("\n"));
+  const active = alerts.filter((a) => a.status === "active").length;
+  const waiting = kernel.state().proposals.filter((p) => p.status === "pending").length;
+  const headline =
+    active === 0
+      ? c.ok("● All beds at peace.")
+      : `${c.crit(`● ${active === 1 ? "1 haunting" : `${active} hauntings`}`)}${waiting ? c.warn(` · ${waiting} proposal${waiting === 1 ? "" : "s"} waiting (/proposals)`) : ""}`;
+  print(
+    [
+      headline,
+      c.dim(lines[0]!),
+      ...lines.slice(1),
+      `${mark("pump")} ${c.bold("pump")}: ${pump?.state ?? "?"}`,
+      c.dim(`staged incidents: ${gh.activeIncidents().join(", ") || "none"}`),
+    ].join("\n"),
+  );
 }
 
 function proposals(): void {

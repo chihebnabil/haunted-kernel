@@ -337,7 +337,7 @@ class HauntedKernel implements Kernel {
       facts,
       context,
       actions: this.#proposals.catalog(),
-      fallback: this.#ghost.persona.templates.facts(this.#fallbackLines(frame, mentioned, active)),
+      fallback: this.#ghost.persona.templates.facts([...this.#fallbackLines(frame, mentioned, active), ...signsFrom(context)]),
     });
 
     let proposal: Proposal | undefined;
@@ -350,16 +350,20 @@ class HauntedKernel implements Kernel {
     return this.#say("reply", reply.text, proposal ? { proposal } : {});
   }
 
+  /** Sentences for the template reply: the ghost's own alert text first, then the facts it is based on. */
   #fallbackLines(frame: Frame | undefined, mentioned: Subject[], active: Alert[]): string[] {
     if (frame === undefined) return [];
     if (mentioned.length > 0) {
-      return mentioned.flatMap((s) => [
-        subjectLine(s, frame.at, this.#specs),
-        ...active.filter((a) => a.subjectId === s.id).map((a) => `${a.subjectLabel} is haunted: ${a.summary}`),
-      ]);
+      return mentioned.flatMap((s) => {
+        const hauntings = active.filter((a) => a.subjectId === s.id).map((a) => a.message);
+        const line = subjectLine(s, frame.at, this.#specs);
+        return hauntings.length > 0 ? [...hauntings, `What I read: ${line}.`] : [`${labelOf(s)} rests quietly. What I read: ${line}.`];
+      });
     }
-    if (active.length > 0) return active.map((a) => `${a.subjectLabel} is haunted: ${a.summary}`);
-    return [`All ${frame.subjects.length} watched spirits rest quietly`];
+    if (active.length > 0) {
+      return [`${active.length === 1 ? "One haunting stirs" : `${active.length} hauntings stir`}.`, ...active.map((a) => a.message)];
+    }
+    return [`All ${frame.subjects.length} watched spirits rest quietly. Ask me about any of them by name.`];
   }
 
   // -------------------------------------------------------------------------
@@ -475,6 +479,12 @@ class HauntedKernel implements Kernel {
       }
     }
   }
+}
+
+/** The latest error and warning lines from context, quoted verbatim so the template stays factual. */
+function signsFrom(context: readonly string[]): string[] {
+  const signs = context.filter((l) => /\b(error|err|warn|warning|fatal|critical)\b/i.test(l)).slice(-3);
+  return signs.length === 0 ? [] : [`Recent signs in its logs: ${signs.map((l) => `"${l.trim()}"`).join("; ")}.`];
 }
 
 /** Subjects whose id or label appears in the text as a whole word, case-insensitive, longest first. */

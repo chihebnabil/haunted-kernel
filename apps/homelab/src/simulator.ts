@@ -136,7 +136,8 @@ export class HomelabSimulator implements Source {
       const mem = up ? c.memBytes : 0;
       containerCpu += cpu;
       containerMem += mem;
-      subjects.push({ id: c.name, kind: "container", state: c.state, metrics: { cpu, mem } });
+      // Like `docker stats`, only running containers report usage.
+      subjects.push(up ? { id: c.name, kind: "container", state: c.state, metrics: { cpu, mem } } : { id: c.name, kind: "container", state: c.state });
     }
 
     const hostCpu = this.#hostCpuSpike ? 96 + Math.abs(this.#noise(3)) : clamp(8 + containerCpu / 6 + this.#noise(2), 1, 85);

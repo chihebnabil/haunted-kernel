@@ -3,7 +3,7 @@
  * the same way. With no API key both providers are absent and the kernel speaks in templates.
  */
 
-import { openRouterLlm, openRouterSpeech, withDailyBudget, type LlmProvider, type SpeechProvider } from "./llm.js";
+import { openRouterLlm, openRouterSpeech, withDailyBudget, type LlmProvider, type SpeechFormat, type SpeechProvider } from "./llm.js";
 import { systemClock, type Clock } from "./types.js";
 
 export interface AiProviders {
@@ -17,8 +17,12 @@ export interface AiProviders {
 
 export const AI_DEFAULTS = {
   llmModel: "openai/gpt-4o-mini",
-  speechModel: "openai/gpt-4o-mini-tts-2025-12-15",
-  voice: "onyx",
+  /** Must be listed by GET https://openrouter.ai/api/v1/audio/speech/models. */
+  speechModel: "google/gemini-3.8-flash-tts",
+  /** A breathy Gemini voice. Voice names differ per model. */
+  voice: "Enceladus",
+  /** Gemini TTS returns wav or pcm only. Use mp3 for models that support it (ElevenLabs, Seed-TTS). */
+  format: "wav" as SpeechFormat,
   instructions: "Speak slowly in a hollow, eerie whisper, like a ghost trapped in the machine.",
   dailyLlmCalls: 600,
 } as const;
@@ -51,6 +55,7 @@ export function aiFromEnv(
     model: speechModel,
     voice: env.HAUNTED_TTS_VOICE || AI_DEFAULTS.voice,
     instructions: env.HAUNTED_TTS_INSTRUCTIONS ?? AI_DEFAULTS.instructions,
+    format: env.HAUNTED_TTS_FORMAT === "mp3" ? "mp3" : env.HAUNTED_TTS_FORMAT === "wav" ? "wav" : AI_DEFAULTS.format,
   });
   return { llm, speech, secrets: [apiKey], summary: { llmModel, speechModel } };
 }

@@ -108,10 +108,18 @@ export function openRouterLlm(opts: OpenRouterOptions & { model: string }): LlmP
   };
 }
 
-/** Text to speech through OpenRouter's OpenAI-compatible `/audio/speech` endpoint, as mp3. */
+export type SpeechFormat = "mp3" | "wav";
+
+const SPEECH_MIME: Record<SpeechFormat, string> = { mp3: "audio/mpeg", wav: "audio/wav" };
+
+/**
+ * Text to speech through OpenRouter's OpenAI-compatible `/audio/speech` endpoint. Models differ in
+ * the formats they return (Gemini TTS: wav or pcm; ElevenLabs: mp3 or pcm), so the format is configurable.
+ */
 export function openRouterSpeech(
-  opts: OpenRouterOptions & { model: string; voice: string; instructions?: string },
+  opts: OpenRouterOptions & { model: string; voice: string; instructions?: string; format?: SpeechFormat },
 ): SpeechProvider {
+  const format = opts.format ?? "wav";
   const url = `${(opts.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, "")}/audio/speech`;
   const doFetch = opts.fetch ?? globalThis.fetch;
   return {
@@ -124,14 +132,14 @@ export function openRouterSpeech(
           model: opts.model,
           input: text,
           voice: opts.voice,
-          response_format: "mp3",
+          response_format: format,
           ...(opts.instructions?.trim() ? { instructions: opts.instructions } : {}),
         }),
       });
       if (!res.ok) throw new Error(scrub(await errorText(res, "Speech"), opts.apiKey));
       const audio = new Uint8Array(await res.arrayBuffer());
       if (audio.length === 0) throw new Error("Speech provider returned empty audio");
-      return { audio, mimeType: "audio/mpeg" };
+      return { audio, mimeType: SPEECH_MIME[format] };
     },
   };
 }

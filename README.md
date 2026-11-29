@@ -9,6 +9,10 @@ The kernel was extracted from [Haunted Homelab](https://github.com/chihebnabil/h
 | [`apps/homelab`](apps/homelab) | Host, disks, containers | Web dashboard (SSE, voice) | `threshold` (sustained CPU, memory, disk), `stateIs` (exited after running, restarting), a custom "new hot container" rule |
 | [`apps/greenhouse`](apps/greenhouse) | Planting beds, sensors, a pump | Terminal (readline, scriptable) | `threshold` (heat for 10 s, dry soil), `missingHeartbeat`, `flapping` |
 
+![Haunted Homelab web dashboard: alert cards, container status, and a restart proposal in chat](docs/homelab.png)
+
+![Haunted Greenhouse terminal session: alerts, proposals, confirmations, and recovery checks](docs/greenhouse.png)
+
 Everything except Node.js is optional. With no API key the ghost speaks deterministic templates built from the facts, so both apps run offline.
 
 **Runtime dependencies: none.** The kernel and both apps use only Node's standard library (`node:http`, `node:readline`, `fetch`). TypeScript is the only dev dependency.
@@ -125,12 +129,15 @@ Both apps read the same AI settings through `aiFromEnv`:
 | `HAUNTED_OPENROUTER_API_KEY` | none: template-only ghost |
 | `HAUNTED_OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1` |
 | `HAUNTED_LLM_MODEL` | `openai/gpt-4o-mini` |
-| `HAUNTED_TTS_MODEL` | `openai/gpt-4o-mini-tts-2025-12-15` (web app only) |
-| `HAUNTED_TTS_VOICE` | `onyx` |
+| `HAUNTED_TTS_MODEL` | `google/gemini-3.8-flash-tts` (web app only) |
+| `HAUNTED_TTS_VOICE` | `Enceladus` |
+| `HAUNTED_TTS_FORMAT` | `wav`. Gemini TTS returns only `wav` or `pcm`; set `mp3` for models that support it. |
 | `HAUNTED_TTS_INSTRUCTIONS` | a slow, eerie whisper |
 | `HAUNTED_DAILY_LLM_CALLS` | `600` |
 | `HAUNTED_POLL_INTERVAL_MS` | `5000` (homelab), `2000` (greenhouse) |
 | `HAUNTED_LOG_LEVEL` | `info` (homelab), `error` (greenhouse); `debug` for more |
+
+Speech models and their voice names change over time. The current list, with each model's voices and formats, is at <https://openrouter.ai/api/v1/audio/speech/models>. When you change `HAUNTED_TTS_MODEL`, pick a voice and format from that list.
 
 Homelab only: `HAUNTED_HOST` (default `127.0.0.1`), `HAUNTED_PORT` or `PORT` (default `3000`), `HAUNTED_ALLOWED_ORIGINS` (comma-separated extra browser origins), `HAUNTED_SIM_SEED`.
 
